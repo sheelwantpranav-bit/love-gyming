@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070a0f">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>Love Gyming — Gym Tracker</title>
+  <link rel="icon" href="/icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons/icon-192.png">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="brand">
+        <img src="/icons/icon.svg" alt="" class="brand-icon" width="34" height="34">
+        <div>
+          <h1 class="brand-title">Love Gyming</h1>
+          <span class="brand-sub" id="connectionStatus"><span class="status-dot" aria-hidden="true"></span>SQLite ready</span>
+        </div>
+      </div>
+      <button type="button" class="profile-avatar-btn" id="profileOpenBtn" aria-label="Open Profile">
+        <span id="headerAvatarContent">Me</span>
+      </button>
+    </header>
+
+    <main class="app-main pager-viewport" id="mainContent">
+      <div class="pager-track animating" id="pagerTrack">
+        <section class="view pager-panel" id="view-log" aria-label="Daily workout logger"></section>
+        <section class="view pager-panel" id="view-plan" aria-label="Weekly schedule and routines"></section>
+        <section class="view pager-panel" id="view-history" aria-label="Workout history"></section>
+        <section class="view pager-panel" id="view-progress" aria-label="Exercise progress"></section>
+        <section class="view pager-panel" id="view-data" aria-label="Data export and settings"></section>
+      </div>
+      <section class="view profile-overlay" id="view-profile" aria-label="Profile and monthly body progress" hidden></section>
+    </main>
+
+    <!-- Bottom Tab Navigation -->
+    <nav class="bottom-nav" aria-label="Primary navigation">
+      <div class="nav-pill-indicator" id="navPillIndicator" aria-hidden="true"></div>
+      <button type="button" class="nav-btn active" data-tab="log" aria-current="page">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 7v10M18 7v10M3 10v4M21 10v4M6 12h12" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+        <span>Log</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="plan">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2" stroke="currentColor" stroke-width="2" fill="none"/><path d="M8 3v4M16 3v4M3 10h18" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+        <span>Plan</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="history">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>
+        <span>History</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="progress">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l5-5 4 3 7-8" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+        <span>Progress</span>
+      </button>
+      <button type="button" class="nav-btn" data-tab="data">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11m0 0l-4-4m4 4l4-4M5 19h14" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
+        <span>Data</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Exercise Picker Bottom Sheet Dialog -->
+  <dialog id="exercisePickerDialog" class="sheet-dialog" closedby="any" aria-labelledby="pickerTitle">
+    <div class="sheet-header">
+      <h2 id="pickerTitle">Add Exercise</h2>
+      <button type="button" class="icon-btn" data-close-dialog="exercisePickerDialog" aria-label="Close">×</button>
+    </div>
+    <div class="sheet-body">
+      <input type="search" id="pickerSearch" class="text-input" placeholder="Search exercises..." autocomplete="off">
+      <div class="filter-chips" id="pickerMuscleChips"></div>
+      <div class="picker-list" id="pickerList"></div>
+      <details class="inline-create" id="quickCreateDetails">
+        <summary>+ Create custom exercise</summary>
+        <form id="quickCreateForm" class="stack-form">
+          <input type="text" id="qcName" class="text-input" placeholder="Exercise name (e.g. Cable Lateral Raise)" required maxlength="80">
+          <div class="row-2">
+            <select id="qcMuscle" class="text-input"></select>
+            <select id="qcEquipment" class="text-input">
+              <option value="Barbell">Barbell</option>
+              <option value="Dumbbell">Dumbbell</option>
+              <option value="Machine">Machine</option>
+              <option value="Cable">Cable</option>
+              <option value="Bodyweight">Bodyweight</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <button type="submit" class="btn btn-primary">Add &amp; Select</button>
+        </form>
+      </details>
+    </div>
+  </dialog>
+
+  <!-- Edit Set Dialog -->
+  <dialog id="editSetDialog" class="sheet-dialog" closedby="any" aria-labelledby="editSetTitle">
+    <div class="sheet-header">
+      <h2 id="editSetTitle">Edit Set</h2>
+      <button type="button" class="icon-btn" data-close-dialog="editSetDialog" aria-label="Close">×</button>
+    </div>
+    <form id="editSetForm" class="sheet-body stack-form">
+      <input type="hidden" id="esId">
+      <div class="row-2">
+        <label class="field">
+          <span>Weight (<span id="esUnitLabel">kg</span>)</span>
+          <input type="number" id="esWeight" class="text-input" step="any" min="0" inputmode="decimal" required>
+        </label>
+        <label class="field">
+          <span>Reps</span>
+          <input type="number" id="esReps" class="text-input" step="1" min="0" inputmode="numeric" required>
+        </label>
+      </div>
+      <div class="row-2">
+        <label class="field checkbox-field" style="padding-top:4px;">
+          <input type="checkbox" id="esWarmup">
+          <span>Warm-up set</span>
+        </label>
+      </div>
+      <label class="field">
+        <span>Notes</span>
+        <input type="text" id="esNotes" class="text-input" maxlength="300" placeholder="Optional cue or note">
+      </label>
+      <div class="row-2">
+        <button type="button" class="btn btn-danger" id="esDeleteBtn">Delete Set</button>
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Session Metadata Dialog -->
+  <dialog id="sessionMetaDialog" class="sheet-dialog" closedby="any" aria-labelledby="sessionMetaTitle">
+    <div class="sheet-header">
+      <h2 id="sessionMetaTitle">Workout Details</h2>
+      <button type="button" class="icon-btn" data-close-dialog="sessionMetaDialog" aria-label="Close">×</button>
+    </div>
+    <form id="sessionMetaForm" class="sheet-body stack-form">
+      <label class="field">
+        <span>Workout Title</span>
+        <input type="text" id="smTitle" class="text-input" maxlength="80" placeholder="e.g. Push Day, Legs, Full Body">
+      </label>
+      <label class="field">
+        <span>Session Notes</span>
+        <textarea id="smNotes" class="text-input" rows="3" maxlength="1000" placeholder="Energy, sleep, soreness..."></textarea>
+      </label>
+      <button type="submit" class="btn btn-primary">Save Details</button>
+    </form>
+  </dialog>
+
+  <!-- Edit Exercise Dialog -->
+  <dialog id="editExerciseDialog" class="sheet-dialog" closedby="any" aria-labelledby="editExTitle">
+    <div class="sheet-header">
+      <h2 id="editExTitle">Edit Exercise</h2>
+      <button type="button" class="icon-btn" data-close-dialog="editExerciseDialog" aria-label="Close">×</button>
+    </div>
+    <form id="editExerciseForm" class="sheet-body stack-form">
+      <input type="hidden" id="eeId">
+      <label class="field">
+        <span>Name</span>
+        <input type="text" id="eeName" class="text-input" required maxlength="80">
+      </label>
+      <div class="row-2">
+        <label class="field">
+          <span>Muscle Group</span>
+          <select id="eeMuscle" class="text-input"></select>
+        </label>
+        <label class="field">
+          <span>Equipment</span>
+          <select id="eeEquipment" class="text-input">
+            <option value="Barbell">Barbell</option>
+            <option value="Dumbbell">Dumbbell</option>
+            <option value="Machine">Machine</option>
+            <option value="Cable">Cable</option>
+            <option value="Bodyweight">Bodyweight</option>
+            <option value="Other">Other</option>
+          </select>
+        </label>
+      </div>
+      <div class="row-2">
+        <button type="button" class="btn btn-danger" id="eeDeleteBtn">Delete</button>
+        <button type="submit" class="btn btn-primary">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Routine Editor Dialog -->
+  <dialog id="routineEditorDialog" class="sheet-dialog" closedby="any" aria-labelledby="routineEditorTitle">
+    <div class="sheet-header">
+      <h2 id="routineEditorTitle">Create Routine</h2>
+      <button type="button" class="icon-btn" data-close-dialog="routineEditorDialog" aria-label="Close">×</button>
+    </div>
+    <form id="routineEditorForm" class="sheet-body stack-form">
+      <input type="hidden" id="reId">
+      <label class="field">
+        <span>Routine Name</span>
+        <input type="text" id="reName" class="text-input" required maxlength="80" placeholder="e.g. Back &amp; Biceps, Shoulders &amp; Legs">
+      </label>
+      <label class="field">
+        <span>Notes (optional)</span>
+        <input type="text" id="reNotes" class="text-input" maxlength="500" placeholder="Focus, tempo, or warm-up notes">
+      </label>
+      <div class="re-section-head">
+        <span class="field-heading">Exercises &amp; Target Sets</span>
+        <button type="button" class="btn btn-secondary btn-sm" id="reAddExerciseBtn">+ Add Exercise</button>
+      </div>
+      <div id="reExercisesList" class="re-list"></div>
+      <div class="row-2">
+        <button type="button" class="btn btn-danger" id="reDeleteBtn" hidden>Delete Routine</button>
+        <button type="submit" class="btn btn-primary" id="reSaveBtn">Save Routine</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Switch Routine Dialog -->
+  <dialog id="switchRoutineDialog" class="sheet-dialog" closedby="any" aria-labelledby="switchRoutineTitle">
+    <div class="sheet-header">
+      <h2 id="switchRoutineTitle">Switch Routine for This Day</h2>
+      <button type="button" class="icon-btn" data-close-dialog="switchRoutineDialog" aria-label="Close">×</button>
+    </div>
+    <div class="sheet-body stack-form">
+      <p class="muted">Changes only this date — your weekly schedule stays the same.</p>
+      <div id="switchRoutineList" class="picker-list"></div>
+    </div>
+  </dialog>
+
+  <!-- Full-Size Progress Photo Lightbox -->
+  <dialog id="photoLightboxDialog" class="sheet-dialog lightbox-dialog" closedby="any" aria-labelledby="lightboxTitle">
+    <div class="sheet-header">
+      <h2 id="lightboxTitle">Progress Photo</h2>
+      <button type="button" class="icon-btn" data-close-dialog="photoLightboxDialog" aria-label="Close">×</button>
+    </div>
+    <div class="sheet-body lightbox-body">
+      <img id="lightboxImg" src="" alt="Monthly progress photo" class="lightbox-img">
+      <p id="lightboxMeta" class="muted" style="text-align:center;"></p>
+    </div>
+  </dialog>
+
+  <!-- Toast Banner -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script type="module" src="/src/js/app.js"></script>
+</body>
+</html>
